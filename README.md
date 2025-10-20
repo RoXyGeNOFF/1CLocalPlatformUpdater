@@ -2,6 +2,7 @@
 
 Удаляет с ПК все установленные платформы и устанавливает ту что указали по ссылке.
 Для администрирования локальных баз 1С
+Можете скачать исходники либо готовый exe в дирректории dist
 
 Build a Windows .exe from the PowerShell GUI script.
 
@@ -32,5 +33,6 @@ Set-ExecutionPolicy Bypass -Scope Process -Force
 ### Notes
 - Uninstall and install are logged via MSI verbose logs.
 - On very old PowerShell, prefer EXE mode to avoid encoding issues.
+
 
 
