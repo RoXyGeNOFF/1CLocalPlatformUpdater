@@ -1,38 +1,44 @@
-## 1C Platform Updater (EXE)
+# 1C Platform Updater
 
-Удаляет с ПК все установленные платформы и устанавливает ту что указали по ссылке.
-Для администрирования локальных баз 1С
-Можете скачать исходники либо готовый exe в дирректории dist
+[![CI](https://github.com/RoXyGeNOFF/1CLocalPlatformUpdater/actions/workflows/ci.yml/badge.svg)](https://github.com/RoXyGeNOFF/1CLocalPlatformUpdater/actions/workflows/ci.yml)
 
-Build a Windows .exe from the PowerShell GUI script.
+Обновляет платформу 1С:Предприятие 8 на Windows: ставит версию из папки с дистрибутивом и удаляет остальные. Удобно, когда на компьютере накопилось несколько старых версий.
 
-### Prerequisites
-- Windows
-- Internet to install `ps2exe` from PSGallery on first build
+> [!WARNING]
+> **Не используйте сборку 2025 года (`dist/UpdaterGUI.exe`).** Она искала `1c` в любом месте имени издателя и пути установки и могла удалить постороннюю программу. Версия 2.0 удаляет только саму платформу.
 
-### Build (one click)
-1. Double-click `publish.bat`
-2. Result: `dist/UpdaterGUI.exe`
+## Как пользоваться
 
-### Build (manual)
+1. Скачайте `UpdaterGUI.exe` из [Releases](https://github.com/RoXyGeNOFF/1CLocalPlatformUpdater/releases).
+2. Распакуйте дистрибутив платформы с releases.1c.ru.
+3. Запустите программу, выберите папку, в которой лежит `1CEnterprise 8*.msi`, и нажмите **Update**.
+4. Проверьте список того, что будет установлено и удалено, и подтвердите.
+
+Нужны права администратора. Вместо EXE можно запустить `run.bat` из исходников.
+
+## Что происходит
+
+- Открытые клиенты 1С закрываются. Попросите пользователей сохранить работу.
+- **Сначала ставится новая версия, потом удаляются старые.** Если установка не удалась, старая платформа остаётся на месте.
+- Если нужная версия уже стоит, программа только удалит остальные.
+- Журналы лежат в `%LOCALAPPDATA%\1CPlatformUpdater\`.
+
+## Что не удаляется
+
+EDT, драйверы ключей защиты, программы партнёров и всё остальное, что не называется «1С:Предприятие 8» с номером версии `8.x.x.x`. Это проверяют [тесты](tests/Platform.Tests.ps1).
+
+## Ограничения
+
+- На сервере 1С не запускайте: серверные компоненты входят в тот же пакет и будут удалены вместе со старой версией.
+- Версии ставятся из MSI. Установщики с одним `setup.exe` не поддерживаются.
+
+## Сборка
+
 ```powershell
-Set-ExecutionPolicy Bypass -Scope Process -Force
 ./build.ps1 -Output dist/UpdaterGUI.exe
+Invoke-Pester tests
 ```
 
-### Run
-- Double-click `dist/UpdaterGUI.exe` (runs as admin and STA, no console)
+## Лицензия
 
-### What the app does
-- Lets user select a 1C platform distribution folder
-- Detects target version from MSI
-- If same version already installed: shows a message and exits
-- Stops 1C processes/services, uninstalls other 1C platform versions, installs the selected version
-- Logs to `%LOCALAPPDATA%/1CPlatformUpdater/`
-
-### Notes
-- Uninstall and install are logged via MSI verbose logs.
-- On very old PowerShell, prefer EXE mode to avoid encoding issues.
-
-
-
+[MIT](LICENSE). Проект не связан с фирмой «1С».

@@ -1,0 +1,47 @@
+name: CI
+on:
+  push:
+    branches: [main, rework]
+    tags: ['v*']
+  pull_request:
+permissions:
+  contents: write
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Тесты в PowerShell 7
+        shell: pwsh
+        run: Invoke-Pester tests -CI
+      - name: Тесты в Windows PowerShell 5.1
+        shell: powershell
+        run: |
+          Install-Module Pester -MinimumVersion 5.5 -Force -SkipPublisherCheck -Scope CurrentUser
+          Import-Module Pester -MinimumVersion 5.5
+          Invoke-Pester tests -CI
+      - name: Чтение версии из настоящего MSI
+        shell: powershell
+        run: |
+          . ./Platform.ps1
+          $msi = Get-ChildItem C:\Windows\Installer -Filter *.msi -Force | Select-Object -First 1
+          $version = Get-MsiProperty -MsiPath $msi.FullName -Property ProductVersion
+          "$($msi.Name): $version"
+          if ($version -notmatch '^\d+(\.\d+)+') { throw 'ProductVersion was not read' }
+      - name: Синтаксис GUI и сборка EXE
+        shell: powershell
+        run: |
+          $errors = $null
+          [void][Management.Automation.Language.Parser]::ParseFile("$PWD\UpdaterGUI.ps1", [ref]$null, [ref]$errors)
+          if ($errors) { throw $errors }
+          ./build.ps1 -Output dist/UpdaterGUI.exe
+          (Get-FileHash dist/UpdaterGUI.exe).Hash + '  UpdaterGUI.exe' | Set-Content dist/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: UpdaterGUI
+          path: dist
+      - if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: gh release create "$GITHUB_REF_NAME" dist/* --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
